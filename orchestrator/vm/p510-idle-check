@@ -1,0 +1,37 @@
+#!/bin/bash
+# Forced command for the p510watch user (see README). Read-only apart from the wall warning.
+set -u
+OWN=p510watch
+cmd="${SSH_ORIGINAL_COMMAND:-status}"
+
+case "$cmd" in
+  status)
+    now=$(date +%s)
+    sessions=0
+    min_idle=-
+    for id in $(loginctl list-sessions --no-legend | awk '{print $1}'); do
+      class= name= tty=
+      while IFS='=' read -r k v; do
+        case "$k" in Class) class=$v ;; Name) name=$v ;; TTY) tty=$v ;; esac
+      done < <(loginctl show-session "$id" -p Class -p Name -p TTY)
+      [ "$class" = user ] || continue
+      [ "$name" = "$OWN" ] && continue
+      sessions=$((sessions + 1))
+      # tty sessions: idle = time since the tty was last read (what `w` shows). No tty: unknown, left out.
+      if [ -n "$tty" ] && atime=$(stat -c %X "/dev/$tty" 2>/dev/null); then
+        idle=$((now - atime))
+        [ "$idle" -lt 0 ] && idle=0
+        if [ "$min_idle" = - ] || [ "$idle" -lt "$min_idle" ]; then min_idle=$idle; fi
+      fi
+    done
+    echo "sessions=$sessions min_idle_s=$min_idle load15=$(awk '{print $3}' /proc/loadavg)"
+    ;;
+  warn)
+    echo "P510 will shut down in 10 minutes because it is idle. Press any key, or set the keep-awake tag in the dashboard, to keep it on." | wall
+    echo ok
+    ;;
+  *)
+    echo "unknown command" >&2
+    exit 2
+    ;;
+esac

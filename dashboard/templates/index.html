@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>P510 Control Panel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2310131c'/%3E%3Cpath d='M16 6v9M22.2 10.2a9 9 0 1 1-12.4 0' fill='none' stroke='%2360a5fa' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+    --bg: #06080d;
+    --ink: #eef1f8;
+    --muted: #9aa3b8;
+    --line: rgba(255, 255, 255, 0.09);
+    --ok: #34d399;
+    --bad: #fb7185;
+    --warn: #fbbf24;
+    --violet: #a78bfa;
+    --blue: #60a5fa;
+    --orange: #ff8a3d;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    padding: 36px 20px 56px;
+    -webkit-font-smoothing: antialiased;
+}
+/* ambient glow behind everything */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(60% 50% at 8% 0%, rgba(59, 108, 255, 0.10), transparent 70%),
+        var(--bg);
+}
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
+button { font: inherit; color: inherit; }
+.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ico { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.page {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 18px;
+}
+.main, .side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.card {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 24px;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px -28px rgba(0, 0, 0, 0.8);
+    min-width: 0;
+}
+.card-head { margin-bottom: 18px; }
+.card-head h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+.card-head p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+
+/* hero */
+.hero {
+    --tone: transparent;
+    position: relative;
+    display: flex; flex-direction: column; gap: 0; padding: 36px 220px 34px 34px;
+    background:
+        radial-gradient(70% 90% at 0% 100%, color-mix(in srgb, var(--tone) 16%, transparent), transparent 70%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
+    transition: background 0.6s ease;
+}
+.hero[data-tone="ok"] { --tone: var(--ok); }
+.hero[data-tone="warn"] { --tone: var(--warn); }
+.hero[data-tone="info"] { --tone: var(--blue); }
+.hero[data-tone="bad"] { --tone: var(--bad); }
+.hero-top { display: block; }
+.hero-title { color: var(--muted); font-size: 14.5px; font-weight: 500; }
+.clock { position: absolute; top: 50%; right: 34px; transform: translateY(-50%); text-align: right; font-variant-numeric: tabular-nums; }
+.clock .time { font-size: 36px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; }
+.clock .date { margin-top: 5px; color: var(--muted); font-size: 14px; }
+.hero h1 { margin: 26px 0 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.status-line { white-space: pre-line; margin: 8px 0 0; max-width: 52ch; font-size: 17px; line-height: 1.4; font-weight: 500; color: var(--muted); transition: color 0.4s ease; }
+.status-line[data-tone="ok"] { color: var(--ok); }
+.status-line[data-tone="warn"] { color: var(--warn); }
+.status-line[data-tone="info"] { color: var(--blue); }
+.status-line[data-tone="bad"] { color: var(--bad); }
+.ssh { display: flex; align-items: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.ssh[hidden] { display: none; }
+.ssh code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; user-select: all;
+    padding: 7px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--line); overflow-wrap: anywhere;
+}
+.copy { padding: 6px 12px; font-size: 13.5px; min-height: 44px; }
+
+/* ring gauge: the one bold element */
+.ring-card { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center; padding: 28px 24px; }
+.ring { --rc: #7c8aa8; position: relative; width: 176px; height: 176px; margin: 4px 0 14px; }
+.ring.ok { --rc: var(--ok); }
+.ring.warn { --rc: var(--warn); }
+.ring.bad { --rc: var(--bad); }
+.ring.info { --rc: var(--blue); }
+.ring.warn svg { animation: spin 2.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin: 18px 0 0; padding: 0; list-style: none; }
+.steps[hidden] { display: none; }
+.steps li { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: var(--muted); }
+.steps .bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); }
+.steps .done { color: var(--ink); }
+.steps .done .bar { background: var(--warn); }
+.steps .active { color: var(--warn); }
+.steps .active .bar { background: linear-gradient(90deg, rgba(251, 191, 36, 0.25), var(--warn), rgba(251, 191, 36, 0.25)); background-size: 200% 100%; animation: slide 1.4s linear infinite; }
+@keyframes slide { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.ring svg { width: 100%; height: 100%; overflow: visible; }
+.ring .track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 10; }
+.ring .value {
+    fill: none; stroke: var(--rc); stroke-width: 10; stroke-linecap: round;
+    filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--rc) 25%, transparent));
+    transition: stroke-dasharray 0.8s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease, opacity 0.3s ease;
+}
+.ring .center { position: absolute; inset: 0; display: grid; place-content: center; font-variant-numeric: tabular-nums; }
+.ring .big { font-size: 20px; white-space: nowrap; font-weight: 650; letter-spacing: -0.03em; line-height: 1; }
+.ring .small { margin-top: 3px; color: var(--muted); font-size: 12.5px; }
+.ring-caption { margin: 0; font-size: 15px; font-weight: 550; }
+.ring-sub { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+
+/* machines */
+.machines { display: flex; flex-direction: column; }
+.machine { padding: 14px 0; border-top: 1px solid var(--line); }
+.machine:first-of-type { border-top: 0; padding-top: 0; }
+.machine:last-child { padding-bottom: 0; }
+.machine-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.machine-name { font-weight: 600; font-size: 16px; }
+a.machine-name { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; text-decoration: underline; text-decoration-color: rgba(196,181,253,.45); text-underline-offset: 3px; }
+a.machine-name::after { content: "↗"; color: var(--muted); font-size: 12px; }
+a.machine-name:hover { color: #c4b5fd; }
+.machine-ip { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.machine-state { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    color: var(--muted); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line);
+}
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.on { color: var(--ok); background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.3); }
+.pill.on::before { box-shadow: 0 0 8px currentColor; }
+.pill.off { color: var(--bad); background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.3); }
+.uptime { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; min-height: 1.2em; }
+.spark { display: flex; gap: 2px; height: 16px; margin-top: 12px; }
+.spark i { flex: 1; border-radius: 2px; background: rgba(255, 255, 255, 0.07); }
+.spark i.up { background: var(--ok); opacity: 0.75; }
+.spark i.down { background: var(--bad); opacity: 0.85; }
+
+/* action tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; }
+.tile {
+    --a: var(--blue);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+    text-align: left; cursor: pointer; padding: 16px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.04);
+    background: color-mix(in srgb, var(--a) 9%, rgba(255, 255, 255, 0.03));
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid color-mix(in srgb, var(--a) 28%, transparent);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.tile:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: color-mix(in srgb, var(--a) 15%, rgba(255, 255, 255, 0.03));
+}
+.tile:active:not(:disabled) { transform: translateY(0); }
+.tile:disabled { opacity: 0.55; cursor: progress; }
+.tile .badge {
+    display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; font-size: 21px;
+    color: var(--a);
+    background: color-mix(in srgb, var(--a) 18%, transparent);
+}
+.tile .t-label { display: block; font-weight: 650; font-size: 15px; }
+.tile .t-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.t-ok { --a: var(--ok); }
+.t-bad { --a: var(--bad); }
+.t-warn { --a: var(--warn); }
+.t-violet { --a: var(--violet); }
+.t-blue { --a: var(--blue); }
+
+/* switch */
+.ka-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ka-label { font-weight: 600; font-size: 16px; }
+.ka-state { color: var(--muted); font-size: 13px; }
+.switch {
+    position: relative; flex: none; width: 56px; height: 44px; padding: 0; cursor: pointer;
+    border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.1);
+    transition: background 0.25s ease, border-color 0.25s ease;
+}
+.switch .knob {
+    position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.switch[aria-checked="true"] { background: var(--ok); border-color: transparent; }
+.switch[aria-checked="true"] .knob { transform: translateX(24px); }
+.switch:disabled { opacity: 0.45; cursor: not-allowed; }
+.ka-note { margin: 14px 0 0; color: var(--muted); font-size: 13.5px; }
+.auto { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line, rgba(255,255,255,.08)); }
+.auto-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; font-weight: 600; }
+.auto-badge { font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--muted); }
+.auto-badge.dry { background: rgba(245,180,60,.16); color: var(--warn); }
+.auto-badge.live { background: rgba(60,200,120,.16); color: var(--ok); }
+.auto-detail { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.auto-detail.bad { color: var(--bad); }
+
+/* snapshots */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.snap-card { grid-column: 1 / -1; }
+.snap-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.snap-head[hidden], .slot-count[hidden], .snap-empty[hidden] { display: none; }
+.slot-count { flex: none; padding: 4px 11px; border-radius: 999px; font-size: 13px; color: var(--muted); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.snap-form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.field {
+    flex: 1 1 220px; min-width: 0; padding: 10px 14px; border-radius: 12px; font: inherit; color: var(--ink);
+    background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line);
+}
+.field::placeholder { color: #8b95b0; }
+.field:disabled { opacity: 0.5; }
+.btn-primary { background: var(--blue); color: #0b0e14; }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.snap-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.snap-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.snap-row:first-child { border-top: 0; }
+.snap-ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; font-size: 19px; color: var(--blue); background: rgba(96, 165, 250, 0.14); }
+.snap-main { flex: 1 1 200px; min-width: 0; }
+.snap-name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.snap-name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snap-meta { color: var(--muted); font-size: 13px; }
+.tag-auto { flex: none; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--violet); background: rgba(167, 139, 250, 0.14); }
+.snap-actions { display: flex; gap: 12px; }
+.btn-sm { padding: 6px 12px; font-size: 13.5px; border-radius: 10px; min-height: 44px; }
+.btn-danger:hover:not(:disabled) { color: var(--bad); border-color: rgba(251, 113, 133, 0.4); }
+.snap-row.pending .snap-ico { color: var(--warn); background: rgba(251, 191, 36, 0.14); }
+.snap-row.pending .snap-name { color: var(--warn); }
+.shimmer { height: 4px; width: 140px; border-radius: 2px; margin-top: 8px; background: linear-gradient(90deg, rgba(251, 191, 36, 0.2), var(--warn), rgba(251, 191, 36, 0.2)); background-size: 200% 100%; animation: slide 1.4s linear infinite; }
+.snap-empty { margin: 14px 0 0; color: var(--muted); }
+#restore { --a: var(--warn); }
+.restore-label { display: block; margin: 18px 0 8px; font-size: 14px; }
+.restore-label strong { color: var(--warn); }
+#restore .field { width: 100%; flex: none; }
+
+/* emergency controls: small and folded away on purpose */
+.danger-zone { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.danger-zone summary { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; color: var(--muted); font-size: 13px; padding: 4px 0; min-height: 44px; }
+.danger-zone summary::-webkit-details-marker { display: none; }
+.danger-zone summary::before { content: ""; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.2s ease; }
+.danger-zone[open] summary::before { transform: rotate(45deg); }
+.danger-zone p { margin: 10px 0 12px; color: var(--muted); font-size: 13px; }
+.mini-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.mini {
+    --a: var(--bad); display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; cursor: pointer; background: transparent; color: var(--a);
+    border: 1px solid rgba(255, 255, 255, 0.2); border: 1px solid color-mix(in srgb, var(--a) 40%, transparent); min-height: 44px;
+}
+.mini .ico { font-size: 14px; }
+.mini:hover:not(:disabled) { background: color-mix(in srgb, var(--a) 14%, transparent); }
+.mini:disabled { opacity: 0.55; cursor: progress; }
+.mini.t-warn { --a: var(--warn); }
+.power-card { grid-column: 1 / -1; }
+.snap-actions { gap: 12px; }
+#snap-label, #snap-take { min-height: 44px; }
+.snap-notice { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.snap-notice[hidden] { display: none; }
+.tile:disabled { cursor: not-allowed; }
+.tile[aria-disabled="true"] { opacity: .58; }
+
+/* confirm dialog */
+dialog {
+    --a: var(--blue);
+    padding: 0; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 22px;
+    background: #12151f; color: var(--ink);
+    width: min(440px, calc(100vw - 32px));
+    box-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.9);
+}
+dialog::backdrop { background: rgba(3, 5, 10, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.dlg-body { padding: 26px 26px 22px; }
+.dlg-body h3 { margin: 0 0 8px; font-size: 20px; letter-spacing: -0.02em; }
+.dlg-body p { margin: 0; color: var(--muted); }
+.warnline {
+    margin-top: 16px; padding: 11px 14px; border-radius: 12px; font-size: 14px; color: var(--warn);
+    background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3);
+}
+.warnline[hidden] { display: none; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.btn { cursor: pointer; padding: 10px 18px; border-radius: 12px; font-weight: 600; border: 1px solid transparent; }
+.btn-ghost { background: rgba(255, 255, 255, 0.07); border-color: var(--line); }
+.btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
+.btn-go { background: var(--a); color: #0b0e14; }
+.btn-go:hover { filter: brightness(1.08); }
+
+/* toasts */
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 40px)); }
+.toast {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 13px 16px; border-radius: 14px; font-size: 14px;
+    background: rgba(18, 21, 31, 0.92); border: 1px solid var(--line); border-left: 4px solid var(--ok);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.9);
+    animation: toast-in 0.25s ease-out;
+}
+.toast.err { border-left-color: var(--bad); }
+.toast-icon { color: var(--bad); font-weight: 800; }
+.toast-message { flex: 1; }
+.toast-close { min-width: 36px; min-height: 36px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; cursor: pointer; }
+.toast-close:hover { background: rgba(255,255,255,.08); color: var(--ink); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 900px) {
+    .page { grid-template-columns: minmax(0, 1fr); }
+    .main, .side { display: contents; }
+    .hero { order: 1; min-height: 0; padding: 30px 28px 30px; }
+    .clock { top: 30px; right: 28px; transform: none; }
+    .ring-card { display: none; }
+    .machines-card { order: 3; }
+    .ka-card { order: 4; }
+    .power-card { order: 2; }
+    .snap-card { order: 6; }
+}
+@media (max-width: 520px) {
+    body { padding: 20px 16px 40px; }
+    .card { padding: 20px; border-radius: 20px; }
+    .hero { padding: 24px 22px 26px; }
+    .hero h1 { margin-top: 18px; }
+    .clock { display: none; }  /* no room beside the title on a phone */
+    .toasts { right: 16px; bottom: 16px; }
+    .tiles { grid-template-columns: 1fr; }
+    .tile { flex-direction: row; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+</svg>
+
+<main class="page">
+    <div class="main">
+        <section id="hero" class="card hero" data-tone="idle">
+            <div class="hero-top">
+                <span class="hero-title">Lenovo P510 Control Panel</span>
+                <div class="clock" aria-hidden="true">
+                    <div id="clock-time" class="time">--:--</div>
+                    <div id="clock-date" class="date"></div>
+                </div>
+            </div>
+            <h1>Hello, {{ greeting_name }}.</h1>
+            <p id="greeting-text" class="status-line" data-tone="idle" aria-live="polite">Checking on the P510...</p>
+            <div id="ssh-row" class="ssh" hidden>
+                <code id="ssh-cmd">{{ ssh_cmd }}</code>
+                <button id="ssh-copy" class="btn btn-ghost copy" type="button">Copy</button>
+            </div>
+        </section>
+
+        <section class="card machines-card" aria-labelledby="h-machines">
+            <div class="card-head">
+                <h2 id="h-machines">Machines</h2>
+                <p>Ping check every 5 seconds. The bars show the last 2.5 minutes.</p>
+            </div>
+            <div class="machines">
+                <div class="machine">
+                    <div class="machine-top">
+                        <div>
+                            <a class="machine-name" href="http://{{ amt }}:16992" target="_blank" rel="noopener">{{ amt_name }} (AMT)</a>
+                            <div class="machine-ip">{{ amt }}</div>
+                        </div>
+                        <div class="machine-state">
+                            <span id="amt-pill" class="pill">Checking...</span>
+                            <span id="amt-uptime" class="uptime"></span>
+                        </div>
+                    </div>
+                    <div id="amt-spark" class="spark" aria-hidden="true"></div><span class="sr-only" id="amt-ping-summary">Ping history for AMT.</span>
+                </div>
+                <div class="machine">
+                    <div class="machine-top">
+                        <div>
+                            <a class="machine-name" href="https://{{ proxmox }}:8006" target="_blank" rel="noopener">{{ proxmox_name }}</a>
+                            <div class="machine-ip">{{ proxmox }}</div>
+                        </div>
+                        <div class="machine-state">
+                            <span id="proxmox-pill" class="pill">Checking...</span>
+                            <span id="proxmox-uptime" class="uptime"></span>
+                        </div>
+                    </div>
+                    <div id="proxmox-spark" class="spark" aria-hidden="true"></div><span class="sr-only" id="proxmox-ping-summary">Ping history for Prox04.</span>
+                </div>
+                <div class="machine">
+                    <div class="machine-top">
+                        <div>
+                            <span class="machine-name">{{ vm_name }}</span>
+                            <div class="machine-ip">{{ vm }}</div>
+                        </div>
+                        <div class="machine-state">
+                            <span id="vm-pill" class="pill">Checking...</span>
+                            <span id="vm-uptime" class="uptime"></span>
+                        </div>
+                    </div>
+                    <div id="vm-spark" class="spark" aria-hidden="true"></div><span class="sr-only" id="vm-ping-summary">Ping history for the VM.</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="side">
+        <section class="card ring-card" aria-labelledby="ring-caption">
+            <div id="ring" class="ring" role="img" aria-label="P510 status">
+                <svg viewBox="0 0 140 140" aria-hidden="true">
+                    <circle class="track" cx="70" cy="70" r="56"/>
+                    <circle id="ring-value" class="value" cx="70" cy="70" r="56" transform="rotate(-90 70 70)" stroke-dasharray="352 352" opacity="0"/>
+                </svg>
+                <div class="center">
+                    <div id="ring-big" class="big">--</div>
+                    <div id="ring-small" class="small"></div>
+                </div>
+            </div>
+            <p id="ring-caption" class="ring-caption">Checking...</p>
+            <p id="ring-sub" class="ring-sub">Waiting for the first ping</p>
+            <ol id="steps" class="steps" hidden></ol>
+        </section>
+
+        <section class="card ka-card" aria-labelledby="ka-heading">
+            <div class="card-head"><h2 id="ka-heading">Keep-awake</h2></div>
+            <div class="ka-row">
+                <div>
+                    <div id="ka-label" class="ka-label">Keep Prox04 awake</div>
+                    <div id="ka-state" class="ka-state">Checking...</div>
+                </div>
+                <button id="ka-switch" class="switch" role="switch" aria-checked="false" aria-labelledby="ka-label" disabled><span class="knob"></span></button>
+            </div>
+            <p id="ka-note" class="ka-note" role="status">Checking...</p>
+            <div id="auto" class="auto" hidden>
+                <div class="auto-head"><span id="auto-badge" class="auto-badge"></span><span id="auto-line"></span></div>
+                <p id="auto-detail" class="auto-detail"></p>
+            </div>
+        </section>
+    </div>
+
+    <section class="card power-card" aria-labelledby="h-power">
+        <div class="card-head">
+            <h2 id="h-power">Power</h2>
+            <p>Power on goes through Intel AMT, so it works even when Prox04 is off. The clean options go through Proxmox and stop VMs in order first.</p>
+        </div>
+        <div class="tiles">
+            <button class="tile t-ok" data-action="poweron" type="button">
+                <span class="badge"><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg></span>
+                <span><span class="t-label">Power on P510</span><span class="t-sub">Starts the P510</span></span>
+            </button>
+            <button class="tile t-violet" data-action="pve-shutdown" type="button">
+                <span class="badge"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span>
+                <span><span class="t-label">Clean shutdown P510</span><span class="t-sub">Stops VMs, then powers off</span></span>
+            </button>
+            <button class="tile t-blue" data-action="pve-reboot" type="button">
+                <span class="badge"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span>
+                <span><span class="t-label">Clean reboot P510</span><span class="t-sub">Stops VMs, then restarts</span></span>
+            </button>
+        </div>
+        <details class="danger-zone">
+            <summary>Emergency controls</summary>
+            <p>These cut power with no clean shutdown, so Prox04 and its VMs stop uncleanly. Use them only when Clean shutdown does not work.</p>
+            <div class="mini-row">
+                <button class="mini" data-action="poweroff" type="button"><svg class="ico" aria-hidden="true"><use href="#i-power"/></svg><span class="t-label">Hard off</span></button>
+                <button class="mini t-warn" data-action="reset" type="button"><svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg><span class="t-label">Hard reset</span></button>
+            </div>
+        </details>
+    </section>
+
+    <section class="card snap-card" aria-labelledby="h-snap">
+        <div class="card-head snap-head">
+            <div>
+                <h2 id="h-snap">Snapshots</h2>
+                <p>Restore points for your VM. Restoring undoes everything done since the snapshot.</p>
+            </div>
+            <span id="snap-count" class="slot-count" hidden></span>
+        </div>
+        <form id="snap-form" class="snap-form">
+            <label class="sr-only" for="snap-label">Snapshot label</label>
+            <input id="snap-label" class="field" maxlength="40" placeholder="Label, for example before upgrade" autocomplete="off" disabled>
+            <button id="snap-take" class="btn btn-primary" type="submit" disabled>Take snapshot</button>
+        </form>
+        <p id="snap-notice" class="snap-notice" hidden></p>
+        <ul id="snap-list" class="snap-list"></ul>
+        <p id="snap-empty" class="snap-empty">Loading snapshots...</p>
+    </section>
+</main>
+
+<dialog id="restore" aria-labelledby="restore-title" aria-describedby="restore-body restore-note">
+    <form method="dialog" class="dlg-body">
+        <h3 id="restore-title">Restore this snapshot?</h3>
+        <p id="restore-body"></p>
+        <div id="restore-note" class="warnline"></div>
+        <label class="restore-label" for="restore-input">Type <strong>restore</strong> to confirm</label>
+        <input id="restore-input" class="field" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="restore">
+        <div class="dlg-actions">
+            <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
+            <button id="restore-ok" class="btn btn-go" value="ok" disabled>Restore</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body confirm-warn">
+    <form method="dialog" class="dlg-body">
+        <h3 id="confirm-title"></h3>
+        <p id="confirm-body"></p>
+        <div id="confirm-warn" class="warnline" hidden></div>
+        <div class="dlg-actions">
+            <button class="btn btn-ghost" value="cancel" autofocus>Cancel</button>
+            <button id="confirm-ok" class="btn btn-go" value="ok"></button>
+        </div>
+    </form>
+</dialog>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+<script>
+/* Status: one reading of the three pings plus what was last sent from here. It feeds the hero line, the ring, the step bar and the SSH row. */
+let pending = null;  // { kind: 'wake' | 'restart' | 'stop' | 'hard-stop', since: ms }
+try { pending = JSON.parse(sessionStorage.getItem('p510-pending') || 'null'); } catch (e) { pending = null; }
+const PENDING_MAX = 15 * 60 * 1000;
+let actionInFlight = false;
+const RING_FULL = 351.86;
+const BOOT_STEPS = ['Power sent', 'Proxmox', 'Your VM'];
+let stepsKey = '';
+
+function noteSent(key) {
+    const kinds = { poweron: 'wake', reset: 'restart', 'pve-reboot': 'restart', 'pve-shutdown': 'stop', poweroff: 'hard-stop' };
+    pending = kinds[key] ? { kind: kinds[key], since: Date.now() } : null;
+    sessionStorage.setItem('p510-pending', JSON.stringify(pending));
+    renderStatus();
+}
+
+function elapsed() {
+    if (!pending) return '';
+    const s = Math.floor((Date.now() - pending.since) / 1000);
+    return s >= 60 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : s + 's';
+}
+
+function readStatus() {
+    const amt = states.amt, pve = states.proxmox, vm = states.vm;
+    if (TARGETS.some(t => states[t.key] === null)) {
+        return { tone: 'idle', label: 'Checking', line: 'Checking on the P510...', cap: 'Checking...', sub: 'Waiting for the first ping' };
+    }
+    if (pending && Date.now() - pending.since > (pending.kind === 'hard-stop' ? 5 * 60 * 1000 : PENDING_MAX)) pending = null;
+    if (pending && pending.kind === 'restart' && pve === false) { pending.kind = 'wake'; sessionStorage.setItem('p510-pending', JSON.stringify(pending)); }
+    if (pending && (pending.kind === 'stop' || pending.kind === 'hard-stop') && pve === false) pending = null;
+    if (pending && pending.kind === 'wake' && vm === true) pending = null;
+    if (!pending) sessionStorage.removeItem('p510-pending');
+    if (pending && pending.kind === 'hard-stop') return { tone: 'warn', label: 'Powering off', line: 'Hard power off sent. Waiting for Prox04 to go offline.', cap: 'Powering off', sub: 'Waiting for Prox04 · ' + elapsed() };
+    if (pending && pending.kind === 'stop') {
+        return { tone: 'warn', label: 'Stopping', line: 'Prox04 is shutting down. Press Power on when you need your VM again.', cap: 'Prox04 is shutting down', sub: 'VMs stop first, then the P510 powers off · ' + elapsed() };
+    }
+    if (pending && pending.kind === 'restart') {
+        return { tone: 'warn', label: 'Restarting', line: 'Restart signal sent. Proxmox is restarting.', cap: 'Proxmox is restarting', sub: 'Restart signal sent · ' + elapsed(),
+                 steps: { labels: ['Shutting down', 'Proxmox', 'Your VM'], idx: 0 } };
+    }
+    if (vm) {
+        pending = null;
+        return { tone: 'ok', label: 'Ready', line: 'Your VM is online and waiting. Connect over SSH to get started.', cap: 'You can connect', sub: 'Your VM is online' };
+    }
+    if (pve) {
+        if (!pending) return { tone: 'info', label: 'VM stopped', line: 'Prox04 is on, but the VM is stopped.', cap: 'Prox04 on, VM stopped', sub: 'VM not answering yet' };
+        return { tone: 'warn', label: 'Booting', line: 'Proxmox is up. Your VM is booting.', cap: 'Your VM is booting', sub: 'Proxmox is up · ' + elapsed(),
+                 steps: { labels: BOOT_STEPS, idx: 2 } };
+    }
+    if (pending) {
+        return { tone: 'warn', label: 'Booting', line: 'Power signal sent. Proxmox is booting. This takes a few minutes.', cap: 'Proxmox is booting', sub: 'Power signal sent · ' + elapsed(),
+                 steps: { labels: BOOT_STEPS, idx: 1 } };
+    }
+    if (amt) {
+        return { tone: 'info', label: 'Standby', line: 'The P510 is asleep and ready. Press Power on to wake your VM.', cap: 'P510 is asleep', sub: 'Remote management is reachable' };
+    }
+    return { tone: 'bad', label: 'Offline', line: "The P510 isn't answering. Check its power and network cable.", cap: 'P510 is unreachable', sub: 'Check its power and network cable' };
+}
+
+function renderStatus() {
+    const st = readStatus();
+    const total = TARGETS.length;
+    const up = TARGETS.filter(t => states[t.key] === true).length;
+    document.getElementById('hero').dataset.tone = st.tone;
+    const line = document.getElementById('greeting-text');
+    const greeting = st.line.replace(/\. /g, '.\n');
+    if (line.textContent !== greeting) line.textContent = greeting;
+    line.dataset.tone = st.tone;
+    document.getElementById('ssh-row').hidden = !(st.tone === 'ok' && document.getElementById('ssh-cmd').textContent.trim());
+
+    const ring = document.getElementById('ring');
+    ring.className = st.tone === 'idle' ? 'ring' : 'ring ' + st.tone;
+    const value = document.getElementById('ring-value');
+    value.setAttribute('opacity', st.tone === 'idle' ? '0' : '1');
+    // a short arc that spins while something is in progress, a full ring otherwise
+    const arc = st.tone === 'warn' ? RING_FULL * 0.28 : RING_FULL;
+    value.setAttribute('stroke-dasharray', arc.toFixed(1) + ' ' + RING_FULL.toFixed(1));
+    const ringBig = document.getElementById('ring-big');
+    if (ringBig.textContent !== st.label) ringBig.textContent = st.label;
+    const ringSmall = document.getElementById('ring-small');
+    const smallText = st.tone === 'idle' ? '' : up + ' of ' + total + ' up';
+    if (ringSmall.textContent !== smallText) ringSmall.textContent = smallText;
+    const ringCaption = document.getElementById('ring-caption');
+    if (ringCaption.textContent !== st.cap) ringCaption.textContent = st.cap;
+    const ringSub = document.getElementById('ring-sub');
+    if (ringSub.textContent !== st.sub) ringSub.textContent = st.sub;
+    ring.setAttribute('aria-label', st.label + '. ' + st.cap);
+    document.querySelector('[data-action="poweron"]').setAttribute('aria-disabled', String(states.proxmox === true));
+    const actionsBusy = [...document.querySelectorAll('[data-action]')].some(b => b.getAttribute('aria-busy') === 'true');
+    if (!actionsBusy && !actionInFlight) {
+        document.querySelectorAll('[data-action]').forEach(button => { button.disabled = false; });
+        document.querySelector('[data-action="pve-shutdown"]').disabled = states.proxmox === false;
+        document.querySelector('[data-action="pve-reboot"]').disabled = states.proxmox === false;
+    }
+    TARGETS.forEach(t => {
+        const summary = document.getElementById(t.key + '-ping-summary');
+        if (summary) summary.textContent = t.key + ' ping history: ' + pingHistory[t.key].filter(Boolean).length + ' of ' + pingHistory[t.key].length + ' recent checks succeeded.';
+    });
+
+    // step bar: rebuilt only when it changes, so the shimmer does not restart every second
+    const stepsEl = document.getElementById('steps');
+    const key = st.steps ? JSON.stringify(st.steps) : '';
+    if (key !== stepsKey) {
+        stepsKey = key;
+        stepsEl.textContent = '';
+        if (st.steps) {
+            st.steps.labels.forEach((text, i) => {
+                const li = document.createElement('li');
+                li.className = i < st.steps.idx ? 'done' : (i === st.steps.idx ? 'active' : '');
+                const bar = document.createElement('span'); bar.className = 'bar';
+                const lbl = document.createElement('span'); lbl.textContent = text;
+                li.append(bar, lbl);
+                stepsEl.appendChild(li);
+            });
+        }
+        stepsEl.hidden = !st.steps;
+    }
+}
+
+const TARGETS = [
+    { ip: '{{ amt or "" }}', key: 'amt' },
+    { ip: '{{ proxmox or "" }}', key: 'proxmox' },
+    { ip: '{{ vm or "" }}', key: 'vm' }
+].filter(t => t.ip);
+
+const SPARK_LEN = 30;
+const states = {};
+const pingHistory = {};
+TARGETS.forEach(t => { states[t.key] = null; pingHistory[t.key] = []; });
+
+function formatUptime(s) {
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    if (h > 0) return `Up ${h}h ${m}m`;
+    if (m > 0) return `Up ${m}m ${s % 60}s`;
+    return `Up ${s}s`;
+}
+
+function renderSpark(key) {
+    const box = document.getElementById(key + '-spark');
+    const h = pingHistory[key];
+    box.textContent = '';
+    for (let i = 0; i < SPARK_LEN; i++) {
+        const v = h[h.length - SPARK_LEN + i];
+        const bar = document.createElement('i');
+        if (v === true) bar.className = 'up';
+        else if (v === false) bar.className = 'down';
+        box.appendChild(bar);
+    }
+}
+
+function setState(key, up, uptime) {
+    states[key] = up;
+    if (up !== null) {
+        pingHistory[key].push(up);
+        if (pingHistory[key].length > SPARK_LEN) pingHistory[key].shift();
+    }
+    const pill = document.getElementById(key + '-pill');
+    const upt = document.getElementById(key + '-uptime');
+    if (up === true) {
+        pill.className = 'pill on'; pill.textContent = 'Online'; upt.textContent = formatUptime(uptime);
+    } else if (up === false) {
+        pill.className = 'pill off'; pill.textContent = 'Offline'; upt.textContent = 'Down';
+    } else {
+        pill.className = 'pill'; pill.textContent = 'Unknown'; upt.textContent = 'Dashboard lost contact';
+    }
+    renderSpark(key);
+    renderStatus();
+}
+
+function checkPing(t) {
+    fetch('/api/ping/' + t.ip)
+        .then(r => r.json())
+        .then(d => setState(t.key, !!d.up, d.uptime || 0))
+        .catch(() => setState(t.key, null, 0));
+}
+
+function refresh() { TARGETS.forEach(checkPing); }
+
+/* clock */
+function tick() {
+    const d = new Date();
+    document.getElementById('clock-time').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('clock-date').textContent = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/* toasts */
+function toast(msg, ok) {
+    const box = document.getElementById('toasts');
+    const el = document.createElement('div');
+    el.className = 'toast' + (ok ? '' : ' err');
+    if (!ok) {
+        const icon = document.createElement('span'); icon.className = 'toast-icon'; icon.setAttribute('aria-hidden', 'true'); icon.textContent = '!';
+        el.appendChild(icon); el.setAttribute('role', 'alert'); el.setAttribute('tabindex', '0');
+    }
+    const text = document.createElement('span'); text.className = 'toast-message'; text.textContent = msg; el.appendChild(text);
+    const close = () => { if (el.parentNode) el.parentNode.removeChild(el); };
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'toast-close'; button.setAttribute('aria-label', 'Dismiss notification'); button.textContent = '×'; button.addEventListener('click', close); el.appendChild(button);
+    box.appendChild(el);
+    setTimeout(close, ok ? 6000 : 12000);
+}
+
+/* confirm dialog */
+const TONES = { ok: 'var(--ok)', bad: 'var(--bad)', warn: 'var(--warn)', violet: 'var(--violet)', blue: 'var(--blue)' };
+
+const ACTIONS = {
+    poweron: { title: 'Power on the P510?', body: 'Sends a power-on command through Intel AMT.', ok: 'Power on', tone: 'ok' },
+    poweroff: { title: 'Hard power off?', body: 'Power is cut immediately with no clean OS shutdown, so Prox04 and its VMs will stop uncleanly.', ok: 'Cut power', tone: 'bad', phrase: 'hard off' },
+    reset: { title: 'Hard reset?', body: 'The machine restarts immediately with no clean OS shutdown.', ok: 'Reset now', tone: 'warn', phrase: 'reset' },
+    'pve-shutdown': { title: 'Shut down Prox04?', body: 'Proxmox stops its VMs in order, then powers the P510 off. Use Power on to start it again.', ok: 'Shut down', tone: 'violet' },
+    'pve-reboot': { title: 'Reboot Prox04?', body: 'Proxmox stops its VMs in order, then the P510 restarts and comes back by itself.', ok: 'Reboot', tone: 'blue' }
+};
+
+const dlg = document.getElementById('confirm');
+
+function askConfirm(a, warnText) {
+    return new Promise(resolve => {
+        document.getElementById('confirm-title').textContent = a.title;
+        document.getElementById('confirm-body').textContent = a.body;
+        const w = document.getElementById('confirm-warn');
+        w.textContent = warnText;
+        w.hidden = !warnText;
+        const okBtn = document.getElementById('confirm-ok');
+        okBtn.textContent = a.ok;
+        const existing = document.getElementById('power-confirm-input'); if (existing) existing.remove();
+        const existingLabel = document.getElementById('power-confirm-label'); if (existingLabel) existingLabel.remove();
+        if (a.phrase && (states.proxmox === true || states.vm === true)) {
+            const label = document.createElement('label'); label.id = 'power-confirm-label'; label.className = 'restore-label'; label.htmlFor = 'power-confirm-input'; label.textContent = 'Type ' + a.phrase + ' to confirm';
+            const input = document.createElement('input'); input.id = 'power-confirm-input'; input.className = 'field'; input.autocomplete = 'off'; input.setAttribute('aria-label', label.textContent);
+            dlg.dataset.requiredPhrase = a.phrase;
+            input.addEventListener('input', () => { okBtn.disabled = input.value.trim().toLowerCase() !== a.phrase; });
+            okBtn.disabled = true;
+            okBtn.before(label, input);
+        } else { delete dlg.dataset.requiredPhrase; okBtn.disabled = false; }
+        dlg.style.setProperty('--a', TONES[a.tone]);
+        if (typeof dlg.showModal !== 'function') {
+            resolve(window.confirm(a.title + ' ' + a.body + (warnText ? ' ' + warnText : '')));
+            return;
+        }
+        dlg.returnValue = '';  // so Esc counts as cancel
+        dlg.addEventListener('close', () => resolve(dlg.returnValue === 'ok'), { once: true });
+        dlg.showModal();
+    });
+}
+
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close('cancel'); });
+dlg.querySelector('form').addEventListener('submit', e => {
+    const required = dlg.dataset.requiredPhrase;
+    const input = document.getElementById('power-confirm-input');
+    if (e.submitter && e.submitter.id === 'confirm-ok' && required && (!input || input.value.trim().toLowerCase() !== required)) e.preventDefault();
+});
+
+let keepAwakeOn = false;
+
+async function runAction(btn) {
+    const key = btn.dataset.action;
+    const a = ACTIONS[key];
+    const warn = (key.startsWith('pve-') || key === 'poweroff' || key === 'reset') && keepAwakeOn
+        ? 'Keep-awake is on, so someone asked for Prox04 to stay on.' : '';
+    if (!(await askConfirm(a, warn))) return;
+
+    const actionButtons = [...document.querySelectorAll('[data-action]')];
+    actionInFlight = true;
+    const label = btn.querySelector('.t-label');
+    const original = label.textContent;
+    label.textContent = 'Sending...';
+    actionButtons.forEach(b => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
+
+    const url = (key.startsWith('pve-') ? '/api/pve/' : '/api/power/') + key;
+    let res;
+    try {
+        const r = await fetch(url, { method: 'POST', headers: { 'X-Requested-With': 'dashboard' } });
+        const d = await r.json().catch(() => ({}));
+        res = { ok: r.ok, msg: d.msg || (r.ok ? 'Power command sent.' : 'The power command failed. Check the device status and try again.') };
+    } catch (e) {
+        res = { ok: false, msg: 'The dashboard could not reach the power controller. Check the network and try again.' };
+    }
+    label.textContent = original;
+    actionButtons.forEach(b => { b.removeAttribute('aria-busy'); });
+    actionInFlight = false;
+    updatePowerAvailability();
+    if (res.ok) noteSent(key);
+    toast(res.msg, res.ok);
+    refresh();
+}
+
+function updatePowerAvailability() {
+    const off = document.querySelector('[data-action="poweron"]');
+    const shutdown = document.querySelector('[data-action="pve-shutdown"]');
+    const reboot = document.querySelector('[data-action="pve-reboot"]');
+    document.querySelectorAll('[data-action]').forEach(button => { button.disabled = false; });
+    shutdown.disabled = states.proxmox === false; reboot.disabled = states.proxmox === false;
+}
+
+document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => runAction(b)));
+
+/* copy the SSH command (the clipboard API needs https, so fall back to execCommand on plain http) */
+async function copyText(text) {
+    try {
+        if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) { /* fall through */ }
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+}
+const copyBtn = document.getElementById('ssh-copy');
+copyBtn.addEventListener('click', async () => {
+    const ok = await copyText(document.getElementById('ssh-cmd').textContent.trim());
+    if (!ok) { toast('Could not copy. Select the command and copy it by hand.', false); return; }
+    copyBtn.textContent = 'Copied';
+    setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000);
+});
+
+/* snapshots */
+const snapList = document.getElementById('snap-list');
+const snapEmpty = document.getElementById('snap-empty');
+const snapCount = document.getElementById('snap-count');
+const snapLabel = document.getElementById('snap-label');
+const snapTake = document.getElementById('snap-take');
+let snapData = { available: false, snapshots: [], msg: 'Loading snapshots...' };
+let snapBusy = false;
+let snapKey = '';
+const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+
+function ago(sec) {
+    if (!sec) return 'time unavailable';
+    const d = sec - Date.now() / 1000;
+    const a = Math.abs(d);
+    if (a < 60) return 'just now';
+    if (a < 3600) return rtf.format(Math.round(d / 60), 'minute');
+    if (a < 86400) return rtf.format(Math.round(d / 3600), 'hour');
+    return rtf.format(Math.round(d / 86400), 'day');
+}
+function exact(sec) { return !sec ? 'Time unavailable' : new Date(sec * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); }
+
+function makeButton(text, cls, onClick, disabled) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn-ghost btn-sm ' + cls; b.textContent = text; b.disabled = disabled;
+    b.addEventListener('click', onClick);
+    return b;
+}
+
+function snapRow(s, disabled) {
+    const li = document.createElement('li');
+    li.className = 'snap-row';
+    const ico = document.createElement('span');
+    ico.className = 'snap-ico';
+    ico.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>';  // static markup, no user text
+    const main = document.createElement('div');
+    main.className = 'snap-main';
+    const name = document.createElement('div');
+    name.className = 'snap-name';
+    const label = document.createElement('span');
+    label.textContent = s.label;
+    name.appendChild(label);
+    if (s.auto) {
+        const tag = document.createElement('span');
+        tag.className = 'tag-auto'; tag.textContent = 'Automatic';
+        name.appendChild(tag);
+    }
+    const meta = document.createElement('div');
+    meta.className = 'snap-meta';
+    meta.textContent = ago(s.time) + ' · ' + exact(s.time);
+    main.append(name, meta);
+    const actions = document.createElement('div');
+    actions.className = 'snap-actions';
+    actions.append(makeButton('Restore', '', () => restoreSnap(s), disabled), makeButton('Delete', 'btn-danger', () => deleteSnap(s), disabled));
+    li.append(ico, main, actions);
+    return li;
+}
+
+function renderSnaps(busyText) {
+    const d = snapData;
+    const disabled = snapBusy || !d.available;
+    snapCount.hidden = !d.available;
+    snapCount.textContent = d.available ? d.used + ' of ' + d.max + ' used' : '';
+    snapTake.disabled = disabled || d.used >= d.max;
+    snapLabel.disabled = disabled || (d.available && d.used >= d.max);
+    const notice = document.getElementById('snap-notice');
+    notice.hidden = !(d.available && d.used >= d.max);
+    notice.textContent = d.available && d.used >= d.max ? 'All ' + d.max + ' snapshot slots are full. Delete one to take a new snapshot.' : '';
+    snapList.textContent = '';
+    if (busyText) {
+        const li = document.createElement('li');
+        li.className = 'snap-row pending';
+        li.setAttribute('role', 'status');
+        li.innerHTML = '<span class="snap-ico"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg></span><div class="snap-main"><div class="snap-name"></div><div class="shimmer"></div></div>';
+        li.querySelector('.snap-name').textContent = busyText;
+        snapList.appendChild(li);
+    }
+    if (d.available) d.snapshots.forEach(s => snapList.appendChild(snapRow(s, disabled)));
+    let msg = '';
+    if (!d.available) msg = d.msg || 'Unavailable';
+    else if (!d.snapshots.length && !busyText) msg = 'No snapshots yet. Take one before you change something big.';
+    snapEmpty.textContent = msg;
+    snapEmpty.hidden = !msg;
+}
+
+function loadSnaps(force) {
+    return fetch('/api/snapshots')
+        .then(r => r.json())
+        .catch(() => ({ available: false, snapshots: [], msg: 'Dashboard unreachable' }))
+        .then(d => {
+            snapData = d;
+            const key = JSON.stringify(d) + Math.floor(Date.now() / 60000) + snapBusy;  // also refreshes the "x minutes ago" text each minute
+            if (snapBusy || (!force && key === snapKey) || (!force && snapList.contains(document.activeElement))) return;
+            snapKey = key;
+            renderSnaps();
+        });
+}
+
+async function snapCall(url, body) {
+    try {
+        const r = await fetch(url, { method: 'POST', headers: { 'X-Requested-With': 'dashboard', 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+        const d = await r.json().catch(() => ({}));
+        return { ok: r.ok, msg: d.msg || (r.ok ? 'Snapshot action complete.' : 'The snapshot action failed. Check Prox04 connectivity and try again.') };
+    } catch (e) {
+        return { ok: false, msg: 'The dashboard could not reach Proxmox. Check Prox04 connectivity and try again.' };
+    }
+}
+
+async function snapAction(busyText, url, body) {
+    snapBusy = true;
+    renderSnaps(busyText);
+    const res = await snapCall(url, body);
+    snapBusy = false;
+    toast(res.msg, res.ok);
+    await loadSnaps(true);
+    return res;
+}
+
+document.getElementById('snap-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (snapBusy || snapTake.disabled) return;
+    const res = await snapAction('Taking snapshot...', '/api/snapshots', { label: snapLabel.value });
+    if (res.ok) snapLabel.value = '';
+});
+
+async function deleteSnap(s) {
+    const ok = await askConfirm({ title: 'Delete this snapshot?', body: '"' + s.label + '" from ' + exact(s.time) + ' will be removed. This frees a slot and cannot be undone.', ok: 'Delete', tone: 'bad' }, '');
+    if (!ok) return;
+    await snapAction('Deleting snapshot...', '/api/snapshots/' + encodeURIComponent(s.name) + '/delete');
+}
+
+const rdlg = document.getElementById('restore');
+const rInput = document.getElementById('restore-input');
+const rOk = document.getElementById('restore-ok');
+rInput.addEventListener('input', () => { rOk.disabled = rInput.value.trim().toLowerCase() !== 'restore'; });
+rInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!rOk.disabled) rOk.click(); } });
+rdlg.addEventListener('click', e => { if (e.target === rdlg) rdlg.close('cancel'); });
+
+function askRestore(s) {
+    return new Promise(resolve => {
+        document.getElementById('restore-body').textContent = 'Your VM goes back to "' + s.label + '" from ' + exact(s.time) + '. Everything done since then is lost, and anyone logged in is disconnected right away.';
+        document.getElementById('restore-note').textContent = s.auto
+            ? 'This is the automatic copy from before the last restore. No new safety copy is taken.'
+            : 'The current state is saved first as the automatic safety copy, so you can undo this restore.';
+        rInput.value = ''; rOk.disabled = true;
+        if (typeof rdlg.showModal !== 'function') { resolve((window.prompt('Type restore to confirm') || '').trim().toLowerCase() === 'restore'); return; }
+        rdlg.returnValue = '';  // so Esc counts as cancel
+        rdlg.addEventListener('close', () => resolve(rdlg.returnValue === 'ok'), { once: true });
+        rdlg.showModal();
+        rInput.focus();
+    });
+}
+
+async function restoreSnap(s) {
+    if (!(await askRestore(s))) return;
+    const res = await snapAction('Restoring snapshot...', '/api/snapshots/' + encodeURIComponent(s.name) + '/restore', { confirm: 'restore' });
+    if (res.ok) { noteSent('poweron'); refresh(); }
+}
+
+/* keep-awake */
+const kaSwitch = document.getElementById('ka-switch');
+const kaState = document.getElementById('ka-state');
+const kaNote = document.getElementById('ka-note');
+
+function renderKeepAwake(d) {
+    if (!d.available) {
+        kaSwitch.disabled = true;
+        kaSwitch.setAttribute('aria-checked', 'false');
+        kaState.textContent = 'Unavailable';
+        kaNote.textContent = d.msg || 'Unavailable';
+        return;
+    }
+    keepAwakeOn = d.on;
+    if (kaSwitch.getAttribute('aria-busy') === 'true') return;
+    kaSwitch.disabled = false;
+    kaSwitch.setAttribute('aria-checked', String(d.on));
+    kaState.textContent = d.on ? 'On' : 'Off';
+    kaNote.textContent = 'Tag keep-awake on VM {{ keep_vmid }}. While on, auto-shutdown should leave Prox04 running.';
+}
+
+function loadKeepAwake() {
+    fetch('/api/keep-awake')
+        .then(r => r.json())
+        .then(renderKeepAwake)
+        .catch(() => renderKeepAwake({ available: false, msg: 'Dashboard unreachable' }));
+}
+
+kaSwitch.addEventListener('click', async () => {
+    const want = keepAwakeOn ? 'off' : 'on';
+    kaSwitch.disabled = true;
+    kaSwitch.setAttribute('aria-busy', 'true');
+    kaState.textContent = 'Saving...';
+    let res;
+    try {
+        const r = await fetch('/api/keep-awake/' + want, { method: 'POST', headers: { 'X-Requested-With': 'dashboard' } });
+        const d = await r.json().catch(() => ({}));
+        res = { ok: r.ok, msg: d.msg || (r.ok ? 'Keep-awake updated.' : 'The setting could not be saved. Check Prox04 connectivity and try again.') };
+    } catch (e) {
+        res = { ok: false, msg: 'The dashboard could not reach Proxmox. Check Prox04 connectivity and try again.' };
+    }
+    kaSwitch.removeAttribute('aria-busy');
+    toast(res.ok ? 'Keep-awake updated.' : res.msg, res.ok);
+    loadKeepAwake();
+});
+
+/* auto power (read from the orchestrator's last-run.json) */
+const autoBox = document.getElementById('auto');
+const autoBadge = document.getElementById('auto-badge');
+const autoLine = document.getElementById('auto-line');
+const autoDetail = document.getElementById('auto-detail');
+
+function fmtSpan(sec) {
+    const m = Math.max(0, Math.round(sec / 60));
+    return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min';
+}
+function fmtWhen(ts) {
+    return new Date(ts * 1000).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function renderAuto(d) {
+    if (!d.available) { autoBox.hidden = true; return; }
+    autoBox.hidden = false;
+    const now = Date.now() / 1000;
+    const stale = now - d.updated > 300;
+    autoBadge.textContent = d.dry_run ? 'Dry run' : 'Active';
+    autoBadge.className = 'auto-badge ' + (d.dry_run ? 'dry' : 'live');
+    let line;
+    if (stale) line = 'Auto power is not responding.';
+    else if (d.wake) line = 'Waking Prox04 for the nightly backup.';
+    else if (d.node !== 'on') line = d.node === 'off' ? 'Prox04 is off.' : 'Prox04 state unknown.';
+    else if (d.warned) line = 'Shutdown warning sent. Prox04 stops in a few minutes unless someone is active.';
+    else if (!d.idle_since) line = 'In use. Idle timers are at zero.';
+    else if (d.keep_awake && d.tag_removal_at) line = 'Idle. Keep-awake is removed in ' + fmtSpan(d.tag_removal_at - now) + ', shutdown follows 6 h later.';
+    else if (d.shutdown_at) line = 'Idle. Shutdown in ' + fmtSpan(d.shutdown_at - now) + '.';
+    else line = 'Watching.';
+    autoLine.textContent = line;
+    const bits = [];
+    bits.push(d.dirty ? 'Changes not backed up yet' : 'Backup up to date');
+    if (d.last_backup_at) bits.push('Last backup ' + fmtWhen(d.last_backup_at));
+    if (d.last_event) bits.push(d.last_event);
+    autoDetail.textContent = bits.join('. ') + '.';
+    autoDetail.className = 'auto-detail';
+    if (d.last_error) {
+        autoDetail.textContent += ' Last error: ' + d.last_error;
+        autoDetail.className = 'auto-detail bad';
+    }
+}
+
+function loadAuto() {
+    fetch('/api/orchestrator')
+        .then(r => r.json())
+        .then(renderAuto)
+        .catch(() => renderAuto({ available: false }));
+}
+
+TARGETS.forEach(t => renderSpark(t.key));
+renderStatus();
+tick();
+setInterval(tick, 15000);
+setInterval(() => { if (pending) renderStatus(); }, 1000);  // updates elapsed text without rewriting unchanged greeting copy
+refresh();
+setInterval(refresh, 5000);
+loadKeepAwake();
+setInterval(loadKeepAwake, 30000);
+loadAuto();
+setInterval(loadAuto, 30000);
+loadSnaps(true);
+setInterval(() => loadSnaps(false), 30000);
+</script>
+</body>
+</html>

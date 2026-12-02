@@ -1,0 +1,11 @@
+.git
+.env*
+id_*
+ssh/
+state/
+*.db
+*.log
+*.bak*
+__pycache__/
+*.pyc
+README.md
